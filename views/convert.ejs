@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Currency Converter</title>
+  <link rel="stylesheet" href="/styles/convert.css">
+</head>
+<body>
+
+  <div class="card">
+
+    <h2>Currency Converter</h2>
+
+    <form action="/convert" method="POST">
+      <div class="form-group">
+        <label for="amount">Amount:</label>
+        <input type="number" id="amount" name="amount" step="any" min="0" value="<%= amount || 1 %>" required>
+      </div>
+
+      <div class="form-group">
+        <label for="from">From Currency:</label>
+        <select id="from" name="from">
+          <% const currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'AED']; %>
+          <% currencies.forEach(curr => { %>
+            <option value="<%= curr %>" <%= (from === curr) ? 'selected' : '' %>><%= curr %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="to">To Currency:</label>
+        <select id="to" name="to">
+          <% currencies.forEach(curr => { %>
+            <option value="<%= curr %>" <%= (to === curr) ? 'selected' : (to === undefined && curr === 'EUR') ? 'selected' : '' %>><%= curr %></option>
+          <% }); %>
+        </select>
+      </div>
+
+      <button type="submit">Convert</button>
+    </form>
+
+    <% if (typeof convertedAmount !== 'undefined') { %>
+      <div class="result">
+        <h3>Result:</h3>
+        <p><strong><%= amount %> <%= from %></strong> = <strong><%= convertedAmount %> <%= to %></strong></p>
+        <small>Rate: 1 <%= from %> = <%= rate %> <%= to %></small>
+      </div>
+    <% } %>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="error">
+        <p><%= error %></p>
+      </div>
+    <% } %>
+  </div>
+
+</body>
+</html>
