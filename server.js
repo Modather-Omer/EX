@@ -9,6 +9,10 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import User from './models/user.js';
+import flash from 'connect-flash';
+
+
 
 
 
@@ -32,8 +36,28 @@ app.use(session({ secret: 'keyboard cat', resave: false, saveUninitialized: fals
 app.use(passport.initialize());
 app.use(passport.session());
 
+
+
+// Flash Middleware
+app.use(flash());
+
+// Pass Flash Messages to res.locals for EJS Rendering
+app.use((req, res, next) => {
+  res.locals.passwordError = req.flash('passwordError');
+  res.locals.confirmPasswordError = req.flash('confirmPasswordError');
+  res.locals.authError = req.flash('authError');
+  res.locals.error = req.flash('error');
+  res.locals.success = req.flash('success');
+  next();
+});
+
+
+
+
 // View engine setup
 app.set('view engine', 'ejs');
+
+
 
 // MongoDB connection
 const mongoUser = process.env.MONGO_USER;
@@ -82,6 +106,68 @@ passport.deserializeUser(async (id, done) => {
     done(err, null);
   }
 });
+
+
+
+
+// register route
+app.get('/register', (req, res) => {
+  res.render('register');
+});
+
+// submit registration
+app.post('/register', async (req, res) => {
+  const { username, email, country, password, confirmPassword } = req.body;
+
+  // 1. Password Match Validation
+  if (password !== confirmPassword) {
+    req.flash('authError', 'Passwords do not match.');
+    return res.redirect('/register');
+  }
+
+  try {
+    // 2. Check if Username or Email already exists
+    const existingUser = await User.findOne({
+      $or: [{ username }, { email }]
+    });
+
+    if (existingUser) {
+      // Generic message to prevent user enumeration
+      req.flash('authError', 'Username or email already exists.');
+      return res.redirect('/register');
+    }
+
+    // 3. Create User if clean
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const newUser = new User({ username, email, country, password: hashedPassword });
+    await newUser.save();
+
+    req.flash('success', 'Account created successfully! Please log in.');
+    res.redirect('/login');
+  } catch (err) {
+    req.flash('authError', 'An unexpected error occurred. Please try again.');
+    res.redirect('/register');
+  }
+});
+
+
+
+// login route
+app.get('/login', (req, res) => {
+  res.render('login');
+});
+
+
+
+// submit login
+app.post('/login', passport.authenticate('local', {
+  successRedirect: '/convert',
+  failureRedirect: '/login',
+  failureFlash: true
+}));
+
+
+
 
 
 
