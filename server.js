@@ -32,7 +32,14 @@ app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static(__dirname + '/public'));
 
 // Passport & Session
-app.use(session({ secret: 'keyboard cat', resave: false, saveUninitialized: false }));
+app.use(session({
+  secret: 'your-secret-key', 
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    maxAge: 15 * 60 * 1000 // 15 minutes
+  }
+}));
 app.use(passport.initialize());
 app.use(passport.session());
 
